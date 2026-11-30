@@ -1,0 +1,47 @@
+{
+  "sha": "970d65071c664218d0de70d0fad52e5890626603",
+  "url": "https://api.github.com/repos/qkaiser/broadcom-wps/git/trees/970d65071c664218d0de70d0fad52e5890626603",
+  "tree": [
+    {
+      "path": ".gitignore",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c95a4cd9b4e901125a2a78d4f5fd776c29efb035",
+      "size": 56,
+      "url": "https://api.github.com/repos/qkaiser/broadcom-wps/git/blobs/c95a4cd9b4e901125a2a78d4f5fd776c29efb035"
+    },
+    {
+      "path": "LICENSE.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "15fbe5bce37201ce3f8fcaf3be97ecd56de0c29a",
+      "size": 1072,
+      "url": "https://api.github.com/repos/qkaiser/broadcom-wps/git/blobs/15fbe5bce37201ce3f8fcaf3be97ecd56de0c29a"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "727a70642854eb0122c1c1a4b97daac593defeda",
+      "size": 33542,
+      "url": "https://api.github.com/repos/qkaiser/broadcom-wps/git/blobs/727a70642854eb0122c1c1a4b97daac593defeda"
+    },
+    {
+      "path": "broadcom_fingerprint.py",
+      "mode": "100755",
+      "type": "blob",
+      "sha": "cee50def11b1e56d1305a04c2e60c5b14da9e2ae",
+      "size": 54372,
+      "url": "https://api.github.com/repos/qkaiser/broadcom-wps/git/blobs/cee50def11b1e56d1305a04c2e60c5b14da9e2ae"
+    },
+    {
+      "path": "broadcom_wps_monitor.yar",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "23388e044f737623d8267d37a5ac533aa9dcec8c",
+      "size": 12208,
+      "url": "https://api.github.com/repos/qkaiser/broadcom-wps/git/blobs/23388e044f737623d8267d37a5ac533aa9dcec8c"
+    }
+  ],
+  "truncated": false
+}

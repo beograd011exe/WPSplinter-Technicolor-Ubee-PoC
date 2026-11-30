@@ -1,0 +1,49 @@
+# --- captured evidence: raw memory images of third-party APs ---------------
+# Contains plaintext WPA passphrases. Kept on disk, never published.
+# See captures/README.md and logs/README.md.
+captures/*
+!captures/README.md
+logs/*
+!logs/README.md
+
+# --- real credentials -----------------------------------------------------
+# WLAN profile exports with <protected>false</protected> passphrases.
+private/
+
+# --- local scratch: caches, vendored toolchain, build output --------------
+quarantine/
+
+# --- python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+build/
+dist/
+
+# --- agent workspace ------------------------------------------------------
+.workbuddy-ai/
+
+# --- editors / OS ---------------------------------------------------------
+.idea/
+.vscode/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- firmware artefacts (large, not redistributable) ----------------------
+*.p7b
+*.ubi
+*.i64
+*.id0
+*.id1
+*.id2
+*.nam
+*.til
+
+# uv regenerates this on every ad-hoc run
+uv.lock
