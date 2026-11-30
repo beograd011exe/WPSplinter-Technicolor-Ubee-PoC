@@ -124,6 +124,14 @@ accepted frame, the FACK is stamped one past the id sent, and a non-MF fragment
 burns an id without answering. `probe_dump.Reader` implements exactly that with
 a single `tx_id` + `bump()`.
 
+One exception, learned the hard way: a FACK that arrives at an id we did not
+predict is **adopted once per session**. A retransmitted `WSC_START` carries a
+stale id, so the counter we seeded from it can sit behind the daemon's — and
+since the FACK is stamped from that counter, the FACK *is* the answer. A FACK at
+`want-1` is still ignored (that is the retransmission of the frame we just
+sent), and a daemon that repeats the same unexpected id is flagged as parked
+rather than adopted.
+
 ---
 
 ## 3. The primitives

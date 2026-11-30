@@ -170,6 +170,120 @@ def test_fack_ids_wrap_at_256():
 
 
 # ---------------------------------------------------------------------------
+# counter adoption (auto resync)
+# ---------------------------------------------------------------------------
+
+def test_first_unexpected_fack_adopts_the_daemon_counter():
+    """A retransmitted WSC_START leaves our seed behind the daemon's counter.
+
+    The frame is already on the air and the FACK carries the counter, so the
+    reader takes it once rather than failing a healthy session.
+    """
+    reader = make_reader([fack_event(5)], session_id=1)
+    reader.bump()                       # sent at 1, expecting 2
+    ev = asyncio.run(reader.fack())
+    assert ev is not None
+    assert reader.tx_id == 5
+    assert reader.last_id == 5
+    assert reader.resynced is True
+
+
+def test_adoption_happens_once_per_session():
+    reader = make_reader([fack_event(5), fack_event(9)], session_id=1)
+    reader.bump()
+    assert asyncio.run(reader.fack()) is not None       # adopts 5
+    reader.tx_id = 2                                    # next send
+    assert asyncio.run(reader.fack()) is None           # 9 is not adopted
+    assert reader.tx_id == 2
+
+
+def test_a_fack_at_the_sent_id_is_a_retransmission_not_a_resync():
+    """want-1 is the frame we just sent: sta_retrans:527 ignores it."""
+    reader = make_reader([fack_event(1)], session_id=1)
+    reader.bump()                       # sent at 1, expecting 2
+    assert asyncio.run(reader.fack()) is None
+    assert reader.resynced is False
+    assert reader.tx_id == 2
+
+
+def test_auto_resync_can_be_disabled():
+    reader = make_reader([fack_event(5)], session_id=1)
+    reader.auto_resync = False
+    reader.bump()
+    assert asyncio.run(reader.fack()) is None
+    assert reader.tx_id == 2
+    assert reader.resynced is False
+
+
+def test_a_repeated_unexpected_id_marks_the_daemon_parked():
+    reader = make_reader([fack_event(5), fack_event(5)], session_id=1)
+    reader.auto_resync = False
+    reader.bump()
+    assert asyncio.run(reader.fack()) is None
+    assert asyncio.run(reader.fack()) is None
+    assert reader.parked is True
+
+
+def test_a_new_session_allows_another_adoption():
+    reader = make_reader([], session_id=1)
+    reader.resynced = True
+    reader.session_started(7)
+    assert reader.resynced is False
+
+
+def test_a_shifted_counter_still_completes_a_read():
+    """The point of adoption: one stale WSC_START must not cost a read."""
+    reader = make_reader(
+        [fack_event(7),                       # sent at 1, counter is 7 -> adopt
+         fack_event(8),                       # sent at 7, answered at 8
+         fack_event(9),
+         leak_event(10, b"\xbb" * 8)],
+        session_id=1)
+    assert asyncio.run(reader.read(0x81F0CFAC, 8)) == b"\xbb" * 8
+    assert reader.resynced is True
+
+
+# ---------------------------------------------------------------------------
+# trigger_sweep()
+# ---------------------------------------------------------------------------
+
+def test_trigger_sweep_fires_three_id_ranges_and_reassociates():
+    frames: list[bytes] = []
+    reassociated: list[bool] = []
+
+    async def send(frame: bytes) -> None:
+        frames.append(frame)
+
+    async def reassoc() -> None:
+        reassociated.append(True)
+
+    sent = asyncio.run(probe_dump.trigger_sweep(
+        send, 10, wait=0.05, reassoc=reassoc))
+
+    assert sent == 13
+    assert [f[5] for f in frames] == (
+        [11, 12, 13, 14, 15] + [20, 21, 22, 23, 24] + [30, 31, 32])
+    assert reassociated == [True]
+    # The last three are EAP-Response/Identity, not WSC.
+    assert [f[8] for f in frames[-3:]] == [M.EAP_TYPE_IDENTITY] * 3
+
+
+def test_trigger_sweep_survives_a_failed_reassociation():
+    frames: list[bytes] = []
+
+    async def send(frame: bytes) -> None:
+        frames.append(frame)
+
+    async def boom() -> None:
+        raise RuntimeError("assoc refused")
+
+    sent = asyncio.run(probe_dump.trigger_sweep(
+        send, 0, wait=0.05, reassoc=boom))
+    assert sent == 13
+    assert len(frames) == 13
+
+
+# ---------------------------------------------------------------------------
 # completion()
 # ---------------------------------------------------------------------------
 

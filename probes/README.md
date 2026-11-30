@@ -75,8 +75,8 @@ Both are `.gitignore`d — they contain raw target memory.
 
 | File | What it does |
 |---|---|
-| `probe_hijack.py` | Places a pointer (or staged shellcode) on `send_data`. |
-| `probe_hunt.py` | Fresh MAC → assoc → `WSC_START` → reset + hijack + readback in one breath. `--min-interval` enforces pacing. |
+| `probe_hijack.py` | Places a pointer (or staged shellcode) on `send_data`. `--trigger-sweep` fires a spread of ids plus a re-association when the FACK path did not run the pointer. |
+| `probe_hunt.py` | Fresh MAC → assoc → `WSC_START` → reset + hijack + readback in one breath. `--min-interval` enforces pacing; `--trigger-sweep` sweeps ids and re-associates before the health gate. |
 | `probe_crash.py` | Points `send_data` at a poison address, classifies the outcome with `probe_health`. Needs `WSC_START`. |
 | `probe_iecrash.py` | Malformed association IEs — crashes at the WLAN layer, before EAP. Works while WPS rejects class-2 frames. |
 | `probe_malformed.py` | Malformed EAPOL length fields against `eapd` / `wps_monitor`. No session needed. |
