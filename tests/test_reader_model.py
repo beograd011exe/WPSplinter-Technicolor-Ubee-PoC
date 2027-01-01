@@ -710,23 +710,38 @@ def test_compact_read_refuses_a_dirty_reassembly():
 
 
 def test_reset_empty_completes_the_compact_read():
-    """Silence is the designed success, but it is confirmed by the totals
-    probe before the reader will read on."""
+    """Silence is the designed success: the M1-shaped completion returns
+    WPS_CONT with no send.  No totals probe is sent -- on the live r5714
+    daemon the probe's EAP-Failure ends the session and kills the chain."""
     reader = make_reader([], session_id=1)
-    stub_totals(reader, True)
+    stub_totals(reader, None)
     assert asyncio.run(reader.reset_empty()) == "clean"
     assert sent_ids(reader) == [1]
     assert reader.clean is True
+    assert reader.session_dead is False
 
 
-def test_reset_empty_refuses_an_unconfirmed_completion():
-    """A silent final that the probe cannot confirm must not unlock a read:
-    the next read would run on a dirty reassembly and die at frag2."""
+def test_reset_empty_does_not_probe_the_totals():
+    """The probe frame would draw an EAP-Failure and end the session, so a
+    chained read must never send it after the empty final."""
     reader = make_reader([], session_id=1)
-    stub_totals(reader, None)
+    called = []
+
+    async def _probe(*_a, **_k):
+        called.append(True)
+        return True
+
+    reader.totals_clean = _probe
+    assert asyncio.run(reader.reset_empty()) == "clean"
+    assert called == []
+
+
+def test_reset_empty_still_refuses_a_dropped_final():
+    """A retransmitted FACK at the sent id means the final never landed:
+    the totals were not zeroed, so the chain must stop."""
+    reader = make_reader([fack_event(1)], session_id=1)
     assert asyncio.run(reader.reset_empty()) == "failed"
     assert reader.clean is False
-    assert reader.dirty_known is True
 
 
 def test_read_writes_frag_size_as_advance_plus_length():

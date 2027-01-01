@@ -270,7 +270,12 @@ class Reader:
             if self.debug:
                 print(f"    [rx] id={ev.eap.eap_id} code={ev.eap.eap_code} "
                       f"op=0x{ev.eap.wsc_opcode:02x} attrs={len(ev.eap.raw_wsc_attrs)}")
-            if ev.eap.eap_id != want:
+            # The Failure answering our rejected fragment carries the id we
+            # sent (fid) on the live r5714 daemon -- measured 2027-01-01:
+            # tx id=7 -> rx id=7 code=4.  The model/EVW32C stamp it one past
+            # (want).  Accept either: an EAP-Failure inside this short window
+            # can only be the answer to the MF-without-LF probe.
+            if ev.eap.eap_id not in (fid, want):
                 continue
             if ev.eap.eap_code == M.EAP_FAILURE:
                 return True
@@ -737,18 +742,17 @@ class Reader:
             self.session_spent = False
             self.session_dead = True
             return "failed"
-        # Silence is the designed success here, but it is still an inference.
-        # Confirm it: a false success sends the next read into a dirty
-        # reassembly, where frag2 trips process_frag's length guard and the
-        # session dies. One extra frame is cheaper than a wasted page.
-        confirmed = await self.totals_clean(timeout=min(1.0, self.wait))
-        if confirmed is not True:
-            self.clean = False
-            self.dirty_known = True
-            self.session_spent = False
-            self.log("[-] reset_empty: completion not confirmed "
-                     f"(probe said {confirmed}); not reading on")
-            return "failed"
+        # Silence is the designed success: the 2034-byte M1-shaped completion
+        # made wps_processMsg return WPS_CONT with no send, and the daemon
+        # zeroed both totals before calling it.  Do NOT confirm with
+        # totals_clean() here: that probe draws an EAP-Failure from a clean
+        # daemon, and the Failure ends the EAP session -- measured live on
+        # CGA2121E r5714 (2027-01-01): tx id=7 -> rx id=7 code=4 right after
+        # the probe, which turned every chained page into a dead session and a
+        # multi-minute punishment window.  A dropped final is already caught
+        # above (the daemon re-FACKs at the sent id); if the reassembly really
+        # was dirty the next read's frag2 trips the length guard and the chain
+        # stops cleanly.
         self.clean = True
         self.dirty_known = False
         self.session_spent = False
